@@ -67,8 +67,9 @@ footer { position: sticky; bottom: 0; margin-top: auto; padding: 0.75rem 0 calc(
 .fehler:not(:empty) { margin-bottom: 0.6rem; }
 
 /* Menü oben rechts */
-.kopf span:first-child { margin-right: auto; }
-.mehr { width: 2.75rem; height: 2.75rem; margin: -0.6rem -0.75rem -0.6rem -0.5rem; font-size: 1.5rem; line-height: 1; }
+.kopf p { margin-right: auto; }
+.mehr { flex: none; min-height: 2.75rem; padding: 0 1.1rem; border-radius: 0.75rem; background: var(--flaeche); color: var(--hell); font-weight: 700; }
+[data-phase="frage"] .mehr, [data-phase="fertig"] .mehr { background: none; color: var(--dunkel); box-shadow: inset 0 0 0 2px var(--dunkel); }
 .menue { width: calc(100% - 2.5rem); max-width: 27.5rem; margin: auto; padding: 1.25rem; border: 0; border-radius: 1.25rem; background: var(--hell); color: var(--dunkel); }
 .menue::backdrop { background: rgb(5 20 19 / 0.75); }
 .menue .punkt { display: block; width: 100%; padding: 0.9rem 0; text-align: left; border-bottom: 1px solid #d9ceb2; }

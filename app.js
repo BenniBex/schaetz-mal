@@ -109,8 +109,8 @@ const knopf = (aktion, text, klasse = "haupt") =>
 
 function kopfzeile() {
   const s = stand.spiel;
-  return `<p class="kopf"><span>Runde ${s.runde + 1} von ${s.fragen.length}</span><span>${sicher(frageJetzt().kategorie)}</span>
-    <button type="button" class="mehr" data-aktion="menue" aria-label="Menü öffnen">⋯</button></p>`;
+  return `<div class="kopf"><p>Runde ${s.runde + 1} von ${s.fragen.length}<br>${sicher(frageJetzt().kategorie)}</p>
+    <button type="button" class="mehr" data-aktion="menue" >Menü</button></div>`;
 }
 
 function rangliste() {
@@ -212,6 +212,16 @@ function menue() {
   </dialog>`;
 }
 
+// Ist eine neue Version da, wird die Seite neu geladen. Der Spielstand bleibt
+// erhalten. Während der geheimen Eingabe und bei offenem Menü wird gewartet.
+let neueVersion = false;
+function neueVersionLaden() {
+  if (!neueVersion || stand.phase === "eingabe" || app.querySelector("dialog")) return;
+  neueVersion = false;
+  speichern();
+  location.reload();
+}
+
 function zeichnen() {
   document.body.dataset.phase = stand.phase;
   app.innerHTML = bildschirme[stand.phase]();
@@ -223,6 +233,7 @@ function wechseln(phase) {
   stand.phase = phase;
   gesperrtBis = Date.now() + 350;
   zeichnen();
+  neueVersionLaden();
   window.scrollTo(0, 0);
 }
 
@@ -339,5 +350,16 @@ zeichnen();
 
 // Offline-Funktion einschalten (geht nur im Internet, nicht per Doppelklick)
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  navigator.serviceWorker.register("sw.js").catch(() => { /* Spiel läuft trotzdem */ });
+  const warSchonDa = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!warSchonDa) return; // allererster Besuch, da ist schon alles aktuell
+    neueVersion = true;
+    neueVersionLaden();
+  });
+  navigator.serviceWorker.register("sw.js").then((r) => {
+    // Auch nachsehen, wenn das Spiel aus dem Hintergrund zurückkommt
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) r.update().catch(() => { /* gerade offline */ });
+    });
+  }).catch(() => { /* Spiel läuft trotzdem */ });
 }
