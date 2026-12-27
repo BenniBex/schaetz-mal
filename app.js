@@ -143,7 +143,7 @@ function rangliste() {
 // ---------- Vorlesen ----------
 // Nutzt die Stimme, die im Handy eingebaut ist
 const kannVorlesen = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
-const STIMMPROBE = "Schätz mal! Wie viel wiegt ein Elefant?";
+const STIMMPROBE = "Null Ahnung. Wie viel wiegt ein Elefant?";
 let ansage = null; // was gerade vorgelesen wird
 
 const deutscheStimmen = () => kannVorlesen ? speechSynthesis.getVoices().filter((s) => /^de/i.test(s.lang)) : [];
@@ -216,7 +216,7 @@ function vorlesen(text) {
 // ---------- Die Bildschirme ----------
 const bildschirme = {
   start: () => `
-    <header class="titel"><h1>SCHÄTZ<br>MAL!</h1><p>Du hast keine Ahnung.<br>Aber eine Meinung.</p></header>
+    <header class="titel"><h1>NULL<br>AHNUNG</h1><p>Du hast keine Ahnung.<br>Aber eine Meinung.</p></header>
     <section><h2>Wer spielt mit?<small>Tragt euch so ein, wie ihr am Tisch sitzt. In dieser Reihenfolge geht das Handy herum.</small></h2>
       ${stand.namen.map((n, i) => `<div class="person">
         <input data-name="${i}" value="${sicher(n)}" maxlength="14" placeholder="Name ${i + 1}" aria-label="Name ${i + 1}" autocomplete="off" autocapitalize="words" spellcheck="false">

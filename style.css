@@ -44,7 +44,7 @@ small { display: block; font-size: 0.875rem; font-weight: 400; color: var(--geda
 
 .titel { padding: 1rem 0; }
 .titel h1 { color: var(--bier); }
-.titel h1:not(.gross) { font-size: 4.5rem; line-height: 0.9; }
+.titel h1:not(.gross) { font-size: min(4.5rem, 19vw); line-height: 0.9; }
 .titel p { margin-top: 0.8rem; font-size: 1.2rem; }
 
 .kopf { display: flex; align-items: center; gap: 1rem; font-size: 0.9375rem; color: var(--gedaempft); }
