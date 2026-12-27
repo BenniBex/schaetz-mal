@@ -2,7 +2,7 @@
 
 const MIN_SPIELER = 2;
 const MAX_SPIELER = 10;
-const SPEICHER = "schaetzmal-2"; // Nummer erhöhen, wenn sich die Fragenliste ändert
+const SPEICHER = "schaetzmal-2"; // Nummer erhöhen, wenn alte Spielstände nicht mehr passen
 const app = document.getElementById("app");
 
 // ---------- Spielstand ----------
