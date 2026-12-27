@@ -5,6 +5,14 @@ const MAX_SPIELER = 10;
 const SPEICHER = "schaetzmal-2"; // Nummer erhöhen, wenn alte Spielstände nicht mehr passen
 const app = document.getElementById("app");
 
+// Die sechs Kategorien der Fragen, zusammengefasst zu vier Knöpfen
+const GRUPPEN = {
+  "Alltag & Geld": ["Alltag & Kurioses", "Geld & Konsum"],
+  "Welt & Körper": ["Welt & Wissen", "Mensch & Körper"],
+  "Rekorde": ["Verrückte Rekorde"],
+  "Party": ["Party & Erwachsene"],
+};
+
 // ---------- Spielstand ----------
 // "phase" sagt, welcher Bildschirm gerade zu sehen ist.
 let stand = {
@@ -13,6 +21,7 @@ let stand = {
   runden: 10,
   trinken: true,
   stimme: "", // gewählte Vorlesestimme, leer = automatisch
+  aus: [], // abgewählte Gruppen, leer = alle Fragen
   gespielt: [], // Fragen, die auf diesem Handy schon dran waren
   spiel: null,
 };
@@ -60,12 +69,18 @@ function mischen(liste) {
   return l;
 }
 
+// Nummern aller Fragen aus den gewählten Kategorien
+function auswahl() {
+  const erlaubt = Object.keys(GRUPPEN).filter((g) => !stand.aus.includes(g)).flatMap((g) => GRUPPEN[g]);
+  return FRAGEN.map((_, i) => i).filter((i) => erlaubt.includes(FRAGEN[i].kategorie));
+}
+
 // Neue Fragen zuerst, bereits gespielte nur zum Auffüllen
 function fragenZiehen(anzahl) {
-  const alle = FRAGEN.map((_, i) => i);
+  const alle = auswahl();
   const neu = alle.filter((i) => !stand.gespielt.includes(i));
   const alt = alle.filter((i) => stand.gespielt.includes(i));
-  if (neu.length < anzahl) stand.gespielt = [];
+  if (neu.length < anzahl) stand.gespielt = stand.gespielt.filter((i) => !alle.includes(i));
   return [...mischen(neu), ...mischen(alt)].slice(0, anzahl);
 }
 
@@ -73,7 +88,7 @@ function fragenZiehen(anzahl) {
 const istAufgedeckt = () => ["aufloesung", "rangliste"].includes(stand.phase);
 
 function ersatzfrage() {
-  const frei = FRAGEN.map((_, i) => i).filter((i) => !stand.spiel.fragen.includes(i));
+  const frei = auswahl().filter((i) => !stand.spiel.fragen.includes(i));
   const neu = frei.filter((i) => !stand.gespielt.includes(i));
   return mischen(neu.length ? neu : frei)[0]; // undefined, wenn keine mehr übrig ist
 }
@@ -209,6 +224,9 @@ const bildschirme = {
       </div>`).join("")}
       ${stand.namen.length < MAX_SPIELER ? knopf("personDazu", "+ Person", "neben") : ""}
     </section>
+    <section><h2>Welche Fragen?<small>Tippt an, was ihr nicht spielen wollt.</small></h2><div class="wahl zwei">
+      ${Object.keys(GRUPPEN).map((g) => `<button type="button" data-aktion="gruppe" data-wert="${sicher(g)}" aria-pressed="${!stand.aus.includes(g)}">${sicher(g)}</button>`).join("")}
+    </div></section>
     <section><h2>Wie viele Runden?</h2><div class="wahl">
       ${[5, 10, 15].map((r) => `<button type="button" data-aktion="runden" data-wert="${r}" aria-pressed="${stand.runden === r}">${r}</button>`).join("")}
     </div></section>
@@ -338,6 +356,14 @@ const aktionen = {
     app.querySelector(`[data-name="${stand.namen.length - 1}"]`).focus();
   },
   personWeg(i) { stand.namen.splice(Number(i), 1); zeichnen(); },
+  gruppe(g) {
+    const an = stand.aus.includes(g);
+    fehler = "";
+    if (an) stand.aus = stand.aus.filter((x) => x !== g);
+    else if (stand.aus.length < Object.keys(GRUPPEN).length - 1) stand.aus.push(g);
+    else fehler = "Mindestens eine Sorte Fragen muss an bleiben.";
+    zeichnen();
+  },
   runden(r) { stand.runden = Number(r); zeichnen(); },
   trinken() { stand.trinken = !stand.trinken; zeichnen(); },
   los() {
