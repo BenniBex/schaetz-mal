@@ -68,6 +68,22 @@ function fragenZiehen(anzahl) {
   return [...mischen(neu), ...mischen(alt)].slice(0, anzahl);
 }
 
+// Nach dem Aufdecken kennt jeder die Antwort, dann braucht es eine neue Frage
+const istAufgedeckt = () => ["aufloesung", "rangliste"].includes(stand.phase);
+
+function ersatzfrage() {
+  const frei = FRAGEN.map((_, i) => i).filter((i) => !stand.spiel.fragen.includes(i));
+  const neu = frei.filter((i) => !stand.gespielt.includes(i));
+  return mischen(neu.length ? neu : frei)[0]; // undefined, wenn keine mehr übrig ist
+}
+
+function punkteVergeben(richtung) { // 1 = gutschreiben, -1 = zurücknehmen
+  const s = stand.spiel;
+  const e = auswerten(s.tipps, frageJetzt().antwort);
+  e.sieger.forEach((i) => { s.spieler[i].punkte += richtung; });
+  if (stand.trinken) e.trinker.forEach((i) => { s.spieler[i].schlucke += richtung; });
+}
+
 const frageJetzt = () => FRAGEN[stand.spiel.fragen[stand.spiel.runde]];
 // In jeder Runde fängt jemand anderes an
 const werIstDran = () => (stand.spiel.runde + stand.spiel.dran) % stand.spiel.spieler.length;
@@ -93,7 +109,8 @@ const knopf = (aktion, text, klasse = "haupt") =>
 
 function kopfzeile() {
   const s = stand.spiel;
-  return `<p class="kopf"><span>Runde ${s.runde + 1} von ${s.fragen.length}</span><span>${sicher(frageJetzt().kategorie)}</span></p>`;
+  return `<p class="kopf"><span>Runde ${s.runde + 1} von ${s.fragen.length}</span><span>${sicher(frageJetzt().kategorie)}</span>
+    <button type="button" class="mehr" data-aktion="menue" aria-label="Menü öffnen">⋯</button></p>`;
 }
 
 function rangliste() {
@@ -171,7 +188,7 @@ const bildschirme = {
   },
 
   rangliste: () => `${kopfzeile()}<h1>Rangliste</h1>${rangliste()}
-    <footer>${knopf("naechste", "Nächste Frage")}${knopf("abbrechen", "Spiel beenden", "neben")}</footer>`,
+    <footer>${knopf("naechste", "Nächste Frage")}${knopf("menue", "Neu starten oder beenden", "neben")}</footer>`,
 
   ende: () => {
     const sp = stand.spiel.spieler, max = Math.max(...sp.map((p) => p.punkte));
@@ -181,6 +198,19 @@ const bildschirme = {
     <footer>${knopf("nochmal", "Nochmal spielen")}${knopf("zumStart", "Spieler ändern", "neben")}</footer>`;
   },
 };
+
+function menue() {
+  const punkt = (aktion, titel, text) =>
+    `<button type="button" class="punkt" data-aktion="${aktion}"><b>${titel}</b><small>${text}</small></button>`;
+  const offen = istAufgedeckt();
+  return `<dialog class="menue" aria-label="Menü">
+    ${!offen || ersatzfrage() !== undefined ? punkt("rundeNeu", "Runde neu starten",
+      offen ? "Neue Frage. Die Punkte dieser Runde werden zurückgenommen." : "Gleiche Frage, alle schätzen noch einmal.") : ""}
+    ${punkt("spielNeu", "Spiel neu starten", "Zurück zum Start. Dort könnt ihr Spieler ändern.")}
+    ${punkt("abbrechen", "Spiel beenden", "Direkt zum Endstand.")}
+    ${knopf("menueZu", "Weiterspielen")}
+  </dialog>`;
+}
 
 function zeichnen() {
   document.body.dataset.phase = stand.phase;
@@ -250,9 +280,7 @@ const aktionen = {
   },
   aufdecken() {
     const s = stand.spiel;
-    const e = auswerten(s.tipps, frageJetzt().antwort);
-    e.sieger.forEach((i) => s.spieler[i].punkte++);
-    if (stand.trinken) e.trinker.forEach((i) => s.spieler[i].schlucke++);
+    punkteVergeben(1);
     stand.gespielt.push(s.fragen[s.runde]);
     wechseln("aufloesung");
   },
@@ -261,6 +289,28 @@ const aktionen = {
     const s = stand.spiel;
     s.runde++; s.dran = 0; s.tipps = [];
     wechseln("frage");
+  },
+  menue() {
+    app.insertAdjacentHTML("beforeend", menue());
+    const d = app.querySelector("dialog");
+    d.addEventListener("close", () => d.remove());
+    d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); // daneben getippt
+    d.showModal();
+  },
+  menueZu() { app.querySelector("dialog").close(); },
+  rundeNeu() {
+    const s = stand.spiel;
+    if (istAufgedeckt()) {
+      const neu = ersatzfrage();
+      if (neu === undefined) return;
+      punkteVergeben(-1);
+      s.fragen[s.runde] = neu;
+    }
+    s.dran = 0; s.tipps = []; eingabe = "";
+    wechseln("frage");
+  },
+  spielNeu() {
+    if (confirm("Spiel neu starten? Alle Punkte gehen verloren.")) { eingabe = ""; aktionen.zumStart(); }
   },
   abbrechen() { if (confirm("Spiel wirklich beenden?")) wechseln("ende"); },
   nochmal() { spielStarten(stand.namen); },
@@ -280,7 +330,7 @@ app.addEventListener("input", (ereignis) => {
 
 // Am Computer kann man die Zahl auch mit der Tastatur tippen
 document.addEventListener("keydown", (e) => {
-  if (stand.phase !== "eingabe" || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (stand.phase !== "eingabe" || app.querySelector("dialog") || e.ctrlKey || e.metaKey || e.altKey) return;
   if (/^[0-9,]$/.test(e.key)) aktionen.taste(e.key);
   else if (e.key === "Backspace") aktionen.taste("weg");
 });

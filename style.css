@@ -47,7 +47,7 @@ small { display: block; font-size: 0.875rem; font-weight: 400; color: var(--geda
 .titel h1:not(.gross) { font-size: 4.5rem; line-height: 0.9; }
 .titel p { margin-top: 0.8rem; font-size: 1.2rem; }
 
-.kopf { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9375rem; color: var(--gedaempft); }
+.kopf { display: flex; align-items: center; gap: 1rem; font-size: 0.9375rem; color: var(--gedaempft); }
 .mitte { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1rem; }
 .fragetext { font-size: 2.1rem; }
 .fragetext.klein { font-size: 1.3rem; line-height: 1.2; }
@@ -65,6 +65,17 @@ footer { position: sticky; bottom: 0; margin-top: auto; padding: 0.75rem 0 calc(
 .neben { width: 100%; min-height: 3rem; font-weight: 600; }
 .fehler { color: var(--rot); font-weight: 600; }
 .fehler:not(:empty) { margin-bottom: 0.6rem; }
+
+/* Menü oben rechts */
+.kopf span:first-child { margin-right: auto; }
+.mehr { width: 2.75rem; height: 2.75rem; margin: -0.6rem -0.75rem -0.6rem -0.5rem; font-size: 1.5rem; line-height: 1; }
+.menue { width: calc(100% - 2.5rem); max-width: 27.5rem; margin: auto; padding: 1.25rem; border: 0; border-radius: 1.25rem; background: var(--hell); color: var(--dunkel); }
+.menue::backdrop { background: rgb(5 20 19 / 0.75); }
+.menue .punkt { display: block; width: 100%; padding: 0.9rem 0; text-align: left; border-bottom: 1px solid #d9ceb2; }
+.menue .punkt b { font-size: 1.2rem; }
+.menue small { color: #48605d; }
+.menue .haupt { margin-top: 1.25rem; background: var(--dunkel); color: var(--hell); }
+.menue :focus-visible { outline-color: var(--dunkel); }
 
 /* Startseite */
 .person { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
