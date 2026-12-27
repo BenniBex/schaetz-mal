@@ -124,6 +124,42 @@ function rangliste() {
   }).join("")}</ol>`;
 }
 
+// ---------- Vorlesen ----------
+// Nutzt die Stimme, die im Handy eingebaut ist
+const kannVorlesen = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+let ansage = null; // was gerade vorgelesen wird
+if (kannVorlesen) speechSynthesis.getVoices(); // Stimmen schon mal laden
+
+const vorleseText = () => `<svg viewBox="0 0 24 24" aria-hidden="true">${ansage
+  ? '<path d="M6 6h12v12H6z"/>'
+  : '<path d="M3 9v6h4l5 5V4L7 9z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+}</svg>${ansage ? "Stopp" : "Vorlesen"}`;
+
+function vorleseKnopf() {
+  const k = app.querySelector(".vorlesen");
+  if (k) k.innerHTML = vorleseText();
+}
+
+function vorlesenStoppen() {
+  if (!ansage) return;
+  ansage = null;
+  speechSynthesis.cancel();
+  vorleseKnopf();
+}
+
+function vorlesen(text) {
+  const a = new SpeechSynthesisUtterance(text);
+  const deutsch = speechSynthesis.getVoices().filter((s) => /^de/i.test(s.lang));
+  const stimme = deutsch.find((s) => s.localService) || deutsch[0]; // läuft auch offline
+  a.lang = "de-DE";
+  if (stimme) a.voice = stimme;
+  a.onend = a.onerror = () => { if (ansage === a) { ansage = null; vorleseKnopf(); } };
+  ansage = a;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(a);
+  vorleseKnopf();
+}
+
 // ---------- Die Bildschirme ----------
 const bildschirme = {
   start: () => `
@@ -143,7 +179,8 @@ const bildschirme = {
     <footer><p class="fehler" role="alert">${sicher(fehler)}</p>${knopf("los", "Los geht’s")}</footer>`,
 
   frage: () => `${kopfzeile()}
-    <div class="mitte"><h1 class="fragetext">${sicher(frageJetzt().frage)}</h1><p>Lest die Frage gemeinsam. Danach schätzt jeder geheim.</p></div>
+    <div class="mitte"><h1 class="fragetext">${sicher(frageJetzt().frage)}</h1><p>Lest die Frage gemeinsam. Danach schätzt jeder geheim.</p>
+      ${kannVorlesen ? `<button type="button" class="vorlesen" data-aktion="vorlesen">${vorleseText()}</button>` : ""}</div>
     <footer>${knopf("schaetzen", "Schätzen")}</footer>`,
 
   uebergabe: () => {
@@ -216,7 +253,7 @@ function menue() {
 // erhalten. Während der geheimen Eingabe und bei offenem Menü wird gewartet.
 let neueVersion = false;
 function neueVersionLaden() {
-  if (!neueVersion || stand.phase === "eingabe" || app.querySelector("dialog")) return;
+  if (!neueVersion || ansage || stand.phase === "eingabe" || app.querySelector("dialog")) return;
   neueVersion = false;
   speichern();
   location.reload();
@@ -230,6 +267,7 @@ function zeichnen() {
 }
 
 function wechseln(phase) {
+  vorlesenStoppen();
   stand.phase = phase;
   gesperrtBis = Date.now() + 350;
   zeichnen();
@@ -273,6 +311,7 @@ const aktionen = {
     stand.namen = namen;
     spielStarten(namen);
   },
+  vorlesen() { if (ansage) vorlesenStoppen(); else vorlesen(frageJetzt().frage); },
   schaetzen() { wechseln("uebergabe"); },
   bereit() { eingabe = ""; wechseln("eingabe"); },
   taste(t) {
@@ -338,6 +377,8 @@ app.addEventListener("input", (ereignis) => {
   const i = ereignis.target.dataset.name;
   if (i !== undefined) { stand.namen[Number(i)] = ereignis.target.value; speichern(); }
 });
+
+document.addEventListener("visibilitychange", () => { if (document.hidden) vorlesenStoppen(); });
 
 // Am Computer kann man die Zahl auch mit der Tastatur tippen
 document.addEventListener("keydown", (e) => {
