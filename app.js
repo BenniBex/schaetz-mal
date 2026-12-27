@@ -85,8 +85,8 @@ function punkteVergeben(richtung) { // 1 = gutschreiben, -1 = zurücknehmen
 }
 
 const frageJetzt = () => FRAGEN[stand.spiel.fragen[stand.spiel.runde]];
-// In jeder Runde fängt jemand anderes an
-const werIstDran = () => (stand.spiel.runde + stand.spiel.dran) % stand.spiel.spieler.length;
+// Immer in Sitzreihenfolge: der Erste auf der Liste, der noch nicht geschätzt hat
+const werIstDran = () => stand.spiel.spieler.findIndex((_, i) => stand.spiel.tipps[i] == null);
 
 // ---------- Hilfen für die Anzeige ----------
 const sicher = (text) => String(text).replace(/[&<>"']/g, (z) => `&#${z.charCodeAt(0)};`);
@@ -128,7 +128,7 @@ function rangliste() {
 const bildschirme = {
   start: () => `
     <header class="titel"><h1>SCHÄTZ<br>MAL!</h1><p>Du hast keine Ahnung.<br>Aber eine Meinung.</p></header>
-    <section><h2>Wer spielt mit?</h2>
+    <section><h2>Wer spielt mit?<small>Tragt euch so ein, wie ihr am Tisch sitzt. In dieser Reihenfolge geht das Handy herum.</small></h2>
       ${stand.namen.map((n, i) => `<div class="person">
         <input data-name="${i}" value="${sicher(n)}" maxlength="14" placeholder="Name ${i + 1}" aria-label="Name ${i + 1}" autocomplete="off" autocapitalize="words" spellcheck="false">
         ${stand.namen.length > MIN_SPIELER ? `<button type="button" class="weg" data-aktion="personWeg" data-wert="${i}" aria-label="Person ${i + 1} entfernen">×</button>` : ""}
