@@ -12,6 +12,7 @@ let stand = {
   namen: ["", "", ""],
   runden: 10,
   trinken: true,
+  stimme: "", // gewählte Vorlesestimme, leer = automatisch
   gespielt: [], // Fragen, die auf diesem Handy schon dran waren
   spiel: null,
 };
@@ -127,13 +128,51 @@ function rangliste() {
 // ---------- Vorlesen ----------
 // Nutzt die Stimme, die im Handy eingebaut ist
 const kannVorlesen = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+const STIMMPROBE = "Schätz mal! Wie viel wiegt ein Elefant?";
 let ansage = null; // was gerade vorgelesen wird
-if (kannVorlesen) speechSynthesis.getVoices(); // Stimmen schon mal laden
+
+const deutscheStimmen = () => kannVorlesen ? speechSynthesis.getVoices().filter((s) => /^de/i.test(s.lang)) : [];
+
+function stimmeJetzt() {
+  const alle = deutscheStimmen();
+  return alle.find((s) => s.voiceURI === stand.stimme)
+    || alle.find((s) => s.localService && /premium|enhanced/i.test(s.voiceURI)) // klingt besser
+    || alle.find((s) => s.localService) // läuft auch offline
+    || alle[0];
+}
+
+function stimmenName(s) {
+  const zusatz = [];
+  if (/premium/i.test(s.voiceURI) && !/premium/i.test(s.name)) zusatz.push("Premium");
+  if (/enhanced/i.test(s.voiceURI) && !/enhanced|erweitert/i.test(s.name)) zusatz.push("Erweitert");
+  if (/^de.(at|ch)/i.test(s.lang)) zusatz.push(/at$/i.test(s.lang) ? "Österreich" : "Schweiz");
+  if (!s.localService) zusatz.push("nur mit Internet");
+  return s.name + (zusatz.length ? ` (${zusatz.join(", ")})` : "");
+}
+
+function stimmenAuswahl() {
+  const alle = deutscheStimmen(), jetzt = stimmeJetzt();
+  if (!alle.length) return "";
+  return `<h2>Vorlesestimme</h2><div class="stimme">
+    <select data-stimme aria-label="Vorlesestimme">${alle.map((s) =>
+      `<option value="${sicher(s.voiceURI)}"${s === jetzt ? " selected" : ""}>${sicher(stimmenName(s))}</option>`).join("")}</select>
+    <button type="button" class="vorlesen" data-aktion="vorlesen">${vorleseText()}</button></div>`;
+}
+
+// Handys liefern die Liste der Stimmen oft erst kurz nach dem Start
+function stimmenNachladen() {
+  const bereich = document.getElementById("stimmen");
+  if (bereich && bereich.querySelectorAll("option").length !== deutscheStimmen().length) bereich.innerHTML = stimmenAuswahl();
+}
+if (kannVorlesen) {
+  if (speechSynthesis.addEventListener) speechSynthesis.addEventListener("voiceschanged", stimmenNachladen);
+  [300, 1500, 4000].forEach((ms) => setTimeout(stimmenNachladen, ms));
+}
 
 const vorleseText = () => `<svg viewBox="0 0 24 24" aria-hidden="true">${ansage
   ? '<path d="M6 6h12v12H6z"/>'
   : '<path d="M3 9v6h4l5 5V4L7 9z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
-}</svg>${ansage ? "Stopp" : "Vorlesen"}`;
+}</svg>${ansage ? "Stopp" : stand.phase === "start" ? "Anhören" : "Vorlesen"}`;
 
 function vorleseKnopf() {
   const k = app.querySelector(".vorlesen");
@@ -149,8 +188,7 @@ function vorlesenStoppen() {
 
 function vorlesen(text) {
   const a = new SpeechSynthesisUtterance(text);
-  const deutsch = speechSynthesis.getVoices().filter((s) => /^de/i.test(s.lang));
-  const stimme = deutsch.find((s) => s.localService) || deutsch[0]; // läuft auch offline
+  const stimme = stimmeJetzt();
   a.lang = "de-DE";
   if (stimme) a.voice = stimme;
   a.onend = a.onerror = () => { if (ansage === a) { ansage = null; vorleseKnopf(); } };
@@ -176,6 +214,7 @@ const bildschirme = {
     </div></section>
     <section><button type="button" class="schalter" role="switch" aria-checked="${stand.trinken}" data-aktion="trinken">
       <span><b>Trinkregel</b><small>Die beiden Schlechtesten jeder Runde trinken. Geht auch alkoholfrei.</small></span><i></i></button></section>
+    <section id="stimmen">${stimmenAuswahl()}</section>
     <footer><p class="fehler" role="alert">${sicher(fehler)}</p>${knopf("los", "Los geht’s")}</footer>`,
 
   frage: () => `${kopfzeile()}
@@ -311,7 +350,10 @@ const aktionen = {
     stand.namen = namen;
     spielStarten(namen);
   },
-  vorlesen() { if (ansage) vorlesenStoppen(); else vorlesen(frageJetzt().frage); },
+  vorlesen() {
+    if (ansage) vorlesenStoppen();
+    else vorlesen(stand.phase === "start" ? STIMMPROBE : frageJetzt().frage);
+  },
   schaetzen() { wechseln("uebergabe"); },
   bereit() { eingabe = ""; wechseln("eingabe"); },
   taste(t) {
@@ -379,6 +421,14 @@ app.addEventListener("input", (ereignis) => {
 });
 
 document.addEventListener("visibilitychange", () => { if (document.hidden) vorlesenStoppen(); });
+
+// Neue Stimme gewählt: merken und gleich vorspielen
+app.addEventListener("change", (e) => {
+  if (!e.target.matches("[data-stimme]")) return;
+  stand.stimme = e.target.value;
+  speichern();
+  vorlesen(STIMMPROBE);
+});
 
 // Am Computer kann man die Zahl auch mit der Tastatur tippen
 document.addEventListener("keydown", (e) => {
