@@ -103,6 +103,13 @@ footer { position: sticky; bottom: 0; margin-top: auto; padding: 0.75rem 0 calc(
 .wahl.zwei { grid-template-columns: repeat(2, 1fr); }
 .wahl.zwei button { font-size: 1.0625rem; }
 
+/* Impressum und Datenschutz */
+.rechtslink, .rechtliches a { color: inherit; text-underline-offset: 0.2em; }
+.rechtslink { display: inline-block; padding: 0.75rem 0; color: var(--gedaempft); }
+.rechtliches { padding-bottom: calc(2rem + env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
+.rechtliches h1 { margin-top: 1rem; color: var(--bier); }
+.rechtliches h2 { margin: 0.5rem 0 -0.6rem; }
+
 /* Geheime Eingabe */
 .anzeige { margin-top: auto; text-align: right; }
 .anzeige output { display: block; font-size: 2.6rem; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }

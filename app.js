@@ -233,6 +233,7 @@ const bildschirme = {
     <section><button type="button" class="schalter" role="switch" aria-checked="${stand.trinken}" data-aktion="trinken">
       <span><b>Trinkregel</b><small>Die beiden Schlechtesten jeder Runde trinken. Geht auch alkoholfrei.</small></span><i></i></button></section>
     <section id="stimmen">${stimmenAuswahl()}</section>
+    <p><a class="rechtslink" href="impressum.html">Impressum &amp; Datenschutz</a></p>
     <footer><p class="fehler" role="alert">${sicher(fehler)}</p>${knopf("los", "Los geht’s")}</footer>`,
 
   frage: () => `${kopfzeile()}

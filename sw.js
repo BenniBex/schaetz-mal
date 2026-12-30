@@ -1,9 +1,9 @@
 // Speichert das Spiel auf dem Handy, damit es ohne Internet läuft.
 // WICHTIG: Nach jeder Änderung am Spiel die Nummer erhöhen,
 // sonst zeigen die Handys weiter die alte Version.
-const VERSION = "schaetzmal-v9";
+const VERSION = "schaetzmal-v10";
 const DATEIEN = [
-  "./", "index.html", "style.css", "app.js", "fragen.js",
+  "./", "index.html", "style.css", "app.js", "fragen.js", "impressum.html",
   "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png",
 ];
 
